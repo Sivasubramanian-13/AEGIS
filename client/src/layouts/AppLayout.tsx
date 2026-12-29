@@ -8,12 +8,13 @@ import {
   Settings,
   ShieldCheck,
 } from 'lucide-react'
+import { apiFetch } from '../lib/api'
 
 const navigation = [
-  { name: 'Scan', path: '/', icon: ScanLine },
-  { name: 'Activity', path: '/activity', icon: History },
-  { name: 'Review', path: '/review', icon: FileSpreadsheet },
-  { name: 'Settings', path: '/settings', icon: Settings },
+  { name: 'Scan', path: '/app', icon: ScanLine },
+  { name: 'Activity', path: '/app/activity', icon: History },
+  { name: 'Review', path: '/app/review', icon: FileSpreadsheet },
+  { name: 'Settings', path: '/app/settings', icon: Settings },
 ]
 
 type GoogleUser = {
@@ -22,9 +23,6 @@ type GoogleUser = {
   picture: string
 }
 
-const API_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000'
-
 export default function AppLayout() {
   const [user, setUser] = useState<GoogleUser | null>(null)
 
@@ -32,17 +30,12 @@ export default function AppLayout() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/auth/me`, {
-          credentials: 'include',
-        })
+        const response = await apiFetch('/api/auth/me')
 
         if (!response.ok) {
           throw new Error('Unable to fetch Google profile')
         }
-        console.log('Profile API URL:', `${API_URL}/api/auth/me`)
-console.log('Response status:', response.status)
-console.log('Response content type:', response.headers.get('content-type'))
-console.log('Response body:', await response.clone().text())
+
         const data = await response.json()
         setUser(data.user)
       } catch (error) {
@@ -73,7 +66,7 @@ console.log('Response body:', await response.clone().text())
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={item.path === '/'}
+                end={item.path === '/app'}
                 className={({ isActive }) =>
                   `nav-item ${isActive ? 'active' : ''}`
                 }
@@ -143,7 +136,7 @@ console.log('Response body:', await response.clone().text())
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === '/'}
+              end={item.path === '/app'}
               className={({ isActive }) =>
                 `mobile-nav-item ${isActive ? 'active' : ''}`
               }

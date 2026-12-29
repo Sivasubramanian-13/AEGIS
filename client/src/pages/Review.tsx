@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import '../styles/Review.css'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from '../lib/api'
 
 const HEADERS = [
   'Sl.No',
@@ -84,9 +84,7 @@ export default function Review() {
       setLoadingSheets(true)
       setSheetError('')
 
-      const response = await fetch(`${API_URL}/api/sheets`, {
-        credentials: 'include',
-      })
+      const response = await apiFetch('/api/sheets')
       const data = await response.json()
 
       if (!response.ok || !data.success) {
@@ -130,11 +128,8 @@ export default function Review() {
     setLoadingRows(true)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/sheets/${sheet.id}/rows`,
-        {
-          credentials: 'include',
-        }
+      const response = await apiFetch(
+        `/api/sheets/${encodeURIComponent(sheet.id)}/rows`
       )
 
       const data = await response.json()
@@ -253,11 +248,10 @@ export default function Review() {
       setSaving(true)
       setLastSaved('Saving...')
 
-      const response = await fetch(
-        `${API_URL}/api/sheets/${selectedSheet.id}/rows`,
+      const response = await apiFetch(
+        `/api/sheets/${encodeURIComponent(selectedSheet.id)}/rows`,
         {
           method: 'PUT',
-          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
           },
@@ -289,11 +283,10 @@ export default function Review() {
     try {
       setDeletingSheet(true)
 
-      const response = await fetch(
-        `${API_URL}/api/sheets/${selectedSheet.id}`,
+      const response = await apiFetch(
+        `/api/sheets/${encodeURIComponent(selectedSheet.id)}`,
         {
           method: 'DELETE',
-          credentials: 'include',
         }
       )
 

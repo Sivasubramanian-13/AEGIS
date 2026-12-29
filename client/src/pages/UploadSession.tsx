@@ -18,7 +18,7 @@ import {
   Play,
 } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from '../lib/api'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -79,7 +79,7 @@ export default function UploadSession() {
     mountedRef.current = true
 
     if (!sheetName || !sheetId) {
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
     }
 
     return () => {
@@ -110,9 +110,8 @@ export default function UploadSession() {
 
   // Create one backend session for this upload batch.
   const createUploadSession = async (): Promise<string> => {
-    const response = await fetch(`${API_URL}/api/sessions`, {
+    const response = await apiFetch('/api/sessions', {
       method: 'POST',
-      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -228,14 +227,10 @@ export default function UploadSession() {
       formData.append('sheetId', sheetId)
       formData.append('sessionId', sessionId)
 
-      const response = await fetch(
-        `${API_URL}/api/prescriptions/process`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        }
-      )
+      const response = await apiFetch('/api/prescriptions/process', {
+        method: 'POST',
+        body: formData,
+      })
 
       const result = await response.json() as ProcessResponse
 
@@ -369,7 +364,7 @@ export default function UploadSession() {
 
   const cancelSelection = () => {
     if (processingRef.current) return
-    navigate('/')
+    navigate('/app')
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {

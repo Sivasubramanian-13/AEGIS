@@ -14,7 +14,7 @@ import {
   ClipboardCheck,
 } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from '../lib/api'
 
 type JobStatus = 'processing' | 'review' | 'completed' | 'failed'
 
@@ -74,9 +74,7 @@ export default function Activity() {
     try {
       setError('')
 
-      const response = await fetch(`${API_URL}/api/sessions`, {
-        credentials: 'include',
-      })
+      const response = await apiFetch('/api/sessions')
       const data: SessionsResponse = await response.json()
 
       if (!response.ok || !data.success) {
@@ -101,7 +99,7 @@ export default function Activity() {
 
   // Open this session's spreadsheet in the Review page.
   const reviewJob = (job: ScanJob) => {
-    navigate('/review', {
+    navigate('/app/review', {
       state: {
         sheetId: job.sheetId,
         sheetName: job.sheetName,
@@ -115,11 +113,8 @@ export default function Activity() {
       setDownloadingId(job.id)
       setError('')
 
-      const response = await fetch(
-        `${API_URL}/api/sheets/${encodeURIComponent(job.sheetId)}/export`,
-        {
-          credentials: 'include',
-        }
+      const response = await apiFetch(
+        `/api/sheets/${encodeURIComponent(job.sheetId)}/export`
       )
 
       if (!response.ok) {
@@ -156,11 +151,10 @@ export default function Activity() {
     setDeleting(true)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/sessions/${encodeURIComponent(deleteJob.id)}`,
+      const response = await apiFetch(
+        `/api/sessions/${encodeURIComponent(deleteJob.id)}`,
         {
           method: 'DELETE',
-          credentials: 'include',
         }
       )
       const data = await response.json()

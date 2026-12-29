@@ -13,8 +13,7 @@ import Review from './pages/Review'
 import Settings from './pages/Settings'
 import UploadSession from './pages/UploadSession'
 import ScanSession from './pages/ScanSession'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from './lib/api'
 
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
@@ -26,9 +25,7 @@ export default function App() {
 
     const checkAuth = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/auth/me`, {
-          credentials: 'include',
-        })
+        const response = await apiFetch('/api/auth/me')
 
         if (!active) return
 
@@ -38,10 +35,16 @@ export default function App() {
       }
     }
 
+    const handleUnauthorized = () => {
+      if (active) setAuthStatus('unauthenticated')
+    }
+
+    window.addEventListener('aegis:unauthorized', handleUnauthorized)
     checkAuth()
 
     return () => {
       active = false
+      window.removeEventListener('aegis:unauthorized', handleUnauthorized)
     }
   }, [])
 
@@ -79,6 +82,7 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
         <Route path="scan-session" element={<ScanSession />} />
         <Route path="upload-session" element={<UploadSession />} />
+        <Route path="*" element={<Navigate to="/app" replace />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

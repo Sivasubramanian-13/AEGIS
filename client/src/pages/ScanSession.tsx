@@ -13,7 +13,7 @@ import {
   Power,
 } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from '../lib/api'
 
 type ScanImage = {
   id: string
@@ -80,9 +80,8 @@ export default function ScanSession() {
   const ensureSession = async (): Promise<string> => {
     if (!sessionPromiseRef.current) {
       sessionPromiseRef.current = (async () => {
-        const response = await fetch(`${API_URL}/api/sessions`, {
+        const response = await apiFetch('/api/sessions', {
           method: 'POST',
-          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
           },
@@ -173,7 +172,7 @@ export default function ScanSession() {
     mountedRef.current = true
 
     if (!sheetId || !sheetName) {
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
       return
     }
 
@@ -211,14 +210,10 @@ export default function ScanSession() {
       formData.append('sheetId', sheetId)
       formData.append('sessionId', sessionId)
 
-      const response = await fetch(
-        `${API_URL}/api/prescriptions/process`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        }
-      )
+      const response = await apiFetch('/api/prescriptions/process', {
+        method: 'POST',
+        body: formData,
+      })
 
       const data: ProcessResponse = await response.json()
 
@@ -355,7 +350,7 @@ export default function ScanSession() {
   // End the scanning session.
   const terminateSession = () => {
     stopCamera()
-    navigate('/')
+    navigate('/app')
   }
 
   if (!sheetName || !sheetId) return null

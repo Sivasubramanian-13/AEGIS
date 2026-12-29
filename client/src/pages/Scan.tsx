@@ -12,8 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import '../styles/Scan.css'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { apiFetch } from '../lib/api'
 
 type ActionType = 'scan' | 'upload'
 type SheetMode = 'existing' | 'new'
@@ -50,9 +49,7 @@ export default function Scan() {
       setSheetError('')
 
       try {
-        const response = await fetch(`${API_URL}/api/sheets`, {
-          credentials: 'include',
-        })
+        const response = await apiFetch('/api/sheets')
         const data = await response.json()
 
         if (!response.ok || !data.success) {
@@ -112,9 +109,8 @@ export default function Scan() {
 
         setCreatingSheet(true)
 
-        const response = await fetch(`${API_URL}/api/sheets`, {
+        const response = await apiFetch('/api/sheets', {
           method: 'POST',
-          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
           },
@@ -144,7 +140,7 @@ export default function Scan() {
       }
 
       navigate(
-        action === 'scan' ? '/scan-session' : '/upload-session',
+        action === 'scan' ? '/app/scan-session' : '/app/upload-session',
         {
           state: {
             action,

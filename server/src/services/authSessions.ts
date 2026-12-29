@@ -18,8 +18,8 @@ export async function createAuthSession(
   await pool.query(
     `INSERT INTO auth_sessions
       (token_hash, google_sub, email, expires_at)
-     VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')`,
-    [tokenHash, googleSub, email]
+     VALUES ($1, $2, $3, NOW() + ($4 * INTERVAL '1 day'))`,
+    [tokenHash, googleSub, email, SESSION_DURATION_DAYS]
   )
 
   return token

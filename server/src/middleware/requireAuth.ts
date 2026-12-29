@@ -1,5 +1,9 @@
 import type { Request, Response, NextFunction } from 'express'
 import { validateAuthSession } from '../services/authSessions.js'
+import {
+  SESSION_COOKIE_NAME,
+  clearSessionCookie,
+} from '../lib/cookies.js'
 
 export async function requireAuth(
   req: Request,
@@ -7,7 +11,7 @@ export async function requireAuth(
   next: NextFunction
 ) {
   try {
-    const token = req.cookies?.aegis_session
+    const token = req.cookies?.[SESSION_COOKIE_NAME]
 
     if (!token) {
       return res.status(401).json({
@@ -19,6 +23,7 @@ export async function requireAuth(
     const session = await validateAuthSession(token)
 
     if (!session) {
+      clearSessionCookie(res)
       return res.status(401).json({
         success: false,
         message: 'Session expired or invalid.',

@@ -5,7 +5,7 @@ import {
   X, ShieldCheck, LockKeyhole, Check, Info
 } from 'lucide-react'
 
-const API_URL = import.meta.env.VITE_API_URL || ''
+import { apiFetch, apiUrl } from '../lib/api'
 
 type GoogleUser = {
   name?: string
@@ -31,9 +31,7 @@ export default function Settings() {
   const loadAccount = useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch(`${API_URL}/api/auth/me`, {
-        credentials: 'include'
-      })
+      const response = await apiFetch('/api/auth/me')
 
       if (!response.ok) throw new Error('Unable to load account')
 
@@ -66,9 +64,8 @@ export default function Settings() {
     setBusy(true)
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
+      const response = await apiFetch('/api/auth/logout', {
+        method: 'POST'
       })
 
       if (!response.ok) throw new Error('Request failed')
@@ -154,7 +151,7 @@ export default function Settings() {
             <button
               className="settings-outline-button"
               disabled={loading}
-              onClick={() => window.location.href = `${API_URL}/api/auth/google`}
+              onClick={() => window.location.href = apiUrl('/api/auth/google')}
             >
               Connect Google account
             </button>

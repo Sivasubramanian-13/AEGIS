@@ -15,6 +15,15 @@ import {
   validateAuthSession,
   revokeAuthSession,
 } from '../services/authSessions.js'
+import { config } from '../config.js'
+import {
+  SESSION_COOKIE_NAME,
+  OAUTH_STATE_COOKIE_NAME,
+  sessionCookieOptions,
+  oauthStateCookieOptions,
+  clearSessionCookie,
+  clearOAuthStateCookie,
+} from '../lib/cookies.js'
 
 const router = Router()
 
@@ -33,31 +42,38 @@ const scopes = [
   'https://www.googleapis.com/auth/drive.metadata.readonly',
 ]
 
-const sessionCookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production'
-    ? 'none' as const
-    : 'lax' as const,
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  path: '/',
+function getClientRedirect(path = '/app') {
+  return `${config.clientUrl}${path}`
 }
 
 // Start Google login
-router.get('/google', (_req, res) => {
+router.get('/google', async (req, res) => {
+  // If this browser already has a valid session, go straight to the app
+  // instead of starting another Google consent round-trip.
+  const existingToken = req.cookies?.[SESSION_COOKIE_NAME]
+  if (existingToken) {
+    try {
+      const existingSession = await validateAuthSession(existingToken)
+      if (existingSession) {
+        return res.redirect(getClientRedirect('/app'))
+      }
+      clearSessionCookie(res)
+    } catch (error) {
+      console.error('Existing session check failed:', error)
+    }
+  }
+
   const state = randomBytes(32).toString('hex')
 
-  res.cookie('aegis_oauth_state', state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 10 * 60 * 1000,
-    path: '/api/auth',
-  })
+  res.cookie(OAUTH_STATE_COOKIE_NAME, state, oauthStateCookieOptions)
 
-  const authUrl = getGoogleAuth().generateAuthUrl({
+  const auth = getGoogleAuth()
+  const hasRefreshToken = Boolean(auth.credentials?.refresh_token)
+
+  const authUrl = auth.generateAuthUrl({
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: hasRefreshToken ? 'select_account' : 'consent',
+    include_granted_scopes: true,
     scope: scopes,
     state,
   })
@@ -69,14 +85,9 @@ router.get('/google', (_req, res) => {
 router.get('/google/callback', async (req, res) => {
   try {
     const { code, state, error } = req.query
-    const savedState = req.cookies?.aegis_oauth_state
+    const savedState = req.cookies?.[OAUTH_STATE_COOKIE_NAME]
 
-    res.clearCookie('aegis_oauth_state', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/api/auth',
-    })
+    clearOAuthStateCookie(res)
 
     if (error) {
       return res.status(400).send('Google authorization was denied.')
@@ -94,6 +105,8 @@ router.get('/google/callback', async (req, res) => {
     }
 
     const auth = getGoogleAuth()
+    // Capture the stored refresh token before getToken() mutates credentials.
+    const existingRefreshToken = auth.credentials?.refresh_token
     const { tokens } = await auth.getToken(code)
 
     if (!tokens.id_token) {
@@ -125,8 +138,6 @@ router.get('/google/callback', async (req, res) => {
 
     // Save shared Google credentials.
     // Preserve an existing refresh token if Google omits a new one.
-    const existingRefreshToken = auth.credentials.refresh_token
-
     const sharedTokens = {
       ...tokens,
       refresh_token:
@@ -157,11 +168,10 @@ router.get('/google/callback', async (req, res) => {
       email
     )
 
-    res.cookie('aegis_session', sessionToken, sessionCookieOptions)
+    res.cookie(SESSION_COOKIE_NAME, sessionToken, sessionCookieOptions)
 
-    return res.redirect(
-      process.env.CLIENT_URL || 'http://localhost:5173'
-    )
+    res.set('Cache-Control', 'no-store')
+    return res.redirect(getClientRedirect('/app'))
   } catch (error) {
     console.error('Google OAuth error:', error)
 
@@ -173,49 +183,67 @@ router.get('/google/callback', async (req, res) => {
 
 // Check current browser session
 router.get('/me', async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+
+  const token = req.cookies?.[SESSION_COOKIE_NAME]
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not signed in',
+    })
+  }
+
   try {
-    const token = req.cookies?.aegis_session
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'Not signed in',
-      })
-    }
-
     const session = await validateAuthSession(token)
 
     if (!session) {
-      res.clearCookie('aegis_session', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        path: '/',
+      clearSessionCookie(res)
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired or invalid',
       })
     }
 
-    const auth = getGoogleAuth()
-    const oauth2 = google.oauth2({ version: 'v2', auth })
-    const response = await oauth2.userinfo.get()
-    const profile = response.data
+    const fallbackName = session.email.split('@')[0] || session.email
+    const user = {
+      name: fallbackName as string,
+      email: session.email as string,
+      picture: '' as string,
+    }
 
-    if (
-      !profile.email ||
-      profile.email.toLowerCase() !== session.email.toLowerCase()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: 'Unauthorized account',
-      })
+    // Fetch Google profile when the shared Google credentials are available.
+    // A profile lookup failure must not invalidate an otherwise valid session.
+    try {
+      const auth = getGoogleAuth()
+      if (auth.credentials?.access_token || auth.credentials?.refresh_token) {
+        const oauth2 = google.oauth2({ version: 'v2', auth })
+        const response = await oauth2.userinfo.get()
+        const profile = response.data
+
+        if (
+          profile.email &&
+          profile.email.toLowerCase() !== session.email.toLowerCase()
+        ) {
+          return res.status(403).json({
+            success: false,
+            message: 'Unauthorized account',
+          })
+        }
+
+        if (profile.email) {
+          user.name = profile.name || fallbackName
+          user.email = profile.email
+          user.picture = profile.picture || ''
+        }
+      }
+    } catch (profileError) {
+      console.error('Google profile lookup failed:', profileError)
     }
 
     return res.json({
       success: true,
-      user: {
-        name: profile.name,
-        email: profile.email,
-        picture: profile.picture,
-      },
+      user,
     })
   } catch (error) {
     console.error('Auth check error:', error)
@@ -230,18 +258,13 @@ router.get('/me', async (req, res) => {
 // Sign out only the current browser
 router.post('/logout', async (req, res) => {
   try {
-    const token = req.cookies?.aegis_session
+    const token = req.cookies?.[SESSION_COOKIE_NAME]
 
     if (token) {
       await revokeAuthSession(token)
     }
 
-    res.clearCookie('aegis_session', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      path: '/',
-    })
+    clearSessionCookie(res)
 
     return res.json({
       success: true,
