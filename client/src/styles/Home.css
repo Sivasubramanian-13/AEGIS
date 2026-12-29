@@ -1,0 +1,140 @@
+
+.home-page {
+  min-height: 100vh;
+  background: #fff;
+  color: #171717;
+  padding: 0 7%;
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+}
+
+.home-nav {
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eaeaea;
+}
+
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.home-brand img {
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
+}
+
+.home-login {
+  color: #222;
+  text-decoration: none;
+  border: 1px solid #ddd;
+  padding: 10px 22px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.home-hero {
+  max-width: 900px;
+  margin: auto;
+  padding: 90px 0;
+  width: 100%;
+}
+
+.home-eyebrow {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #777;
+  font-weight: 600;
+}
+
+.home-hero h1 {
+  font-size: clamp(42px, 7vw, 76px);
+  line-height: 1.08;
+  letter-spacing: -3px;
+  margin: 25px 0;
+  font-weight: 650;
+}
+
+.home-subtitle {
+  max-width: 570px;
+  color: #666;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+.home-cta {
+  display: inline-block;
+  margin-top: 30px;
+  padding: 14px 25px;
+  background: #171717;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.home-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  margin-top: 100px;
+  border-top: 1px solid #eaeaea;
+  padding-top: 35px;
+}
+
+.home-features article h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-features article p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #777;
+}
+
+.home-footer {
+  min-height: 70px;
+  border-top: 1px solid #eaeaea;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #777;
+}
+
+.home-footer div {
+  display: flex;
+  gap: 22px;
+}
+
+.home-footer a {
+  color: #555;
+  text-decoration: none;
+}
+
+@media (max-width: 650px) {
+  .home-features {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    margin-top: 60px;
+  }
+
+  .home-hero h1 {
+    letter-spacing: -1.5px;
+  }
+
+  .home-footer {
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 20px 0;
+  }
+}

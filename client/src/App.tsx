@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import SplashScreen from './components/SplashScreen'
 import AppLayout from './layouts/AppLayout'
 
+import Home from './pages/Home'
 import SignIn from './pages/SignIn'
 import Scan from './pages/Scan'
 import Activity from './pages/Activity'
@@ -50,28 +51,34 @@ export default function App() {
 
   return (
     <Routes>
+      {/* Public homepage */}
+      <Route path="/" element={<Home />} />
+
+      {/* Sign in */}
       <Route
         path="/signin"
         element={
           authStatus === 'authenticated'
-            ? <Navigate to="/" replace />
+            ? <Navigate to="/app" replace />
             : <SignIn />
         }
       />
 
+      {/* Protected application */}
       <Route
+        path="/app"
         element={
           authStatus === 'authenticated'
             ? <AppLayout />
             : <Navigate to="/signin" replace />
         }
       >
-        <Route path="/" element={<Scan />} />
-        <Route path="/activity" element={<Activity />} />
-        <Route path="/review" element={<Review />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/scan-session" element={<ScanSession />} />
-        <Route path="/upload-session" element={<UploadSession />} />
+        <Route index element={<Scan />} />
+        <Route path="activity" element={<Activity />} />
+        <Route path="review" element={<Review />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="scan-session" element={<ScanSession />} />
+        <Route path="upload-session" element={<UploadSession />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

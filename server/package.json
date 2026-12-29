@@ -14,8 +14,9 @@
     "@techstark/opencv-js": "^5.0.0-release.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.6.1",
     "express": "^4.21.2",
+    "google-auth-library": "^11.4.1",
     "googleapis": "^190.0.0",
     "groq-sdk": "^1.6.0",
     "helmet": "^8.0.0",
@@ -30,7 +31,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.19.2",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.2"
   }
 }
